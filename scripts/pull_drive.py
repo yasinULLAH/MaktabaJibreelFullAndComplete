@@ -13,8 +13,9 @@ DEST = "data"
 
 
 def run(cmd, **kw):
+    kw.setdefault("check", True)
     print("+", cmd if isinstance(cmd, str) else " ".join(cmd), flush=True)
-    return subprocess.run(cmd, check=True, **kw)
+    return subprocess.run(cmd, **kw)
 
 
 out = subprocess.check_output(
@@ -22,7 +23,12 @@ out = subprocess.check_output(
     text=True,
     encoding="utf-8",
 )
-files = sorted(json.loads(out), key=lambda f: f["Path"])
+seen = set()
+files = []
+for f in sorted(json.loads(out), key=lambda f: f["Path"]):
+    if f["Path"] not in seen:
+        seen.add(f["Path"])
+        files.append(f)
 print(f"{len(files)} files, {sum(max(f['Size'], 0) for f in files)/1024**3:.2f} GiB on Drive", flush=True)
 
 tracked = set()
