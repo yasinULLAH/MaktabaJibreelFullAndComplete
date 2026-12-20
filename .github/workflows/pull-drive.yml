@@ -25,6 +25,9 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 1
 
       - name: Free disk space
         run: |
@@ -46,7 +49,9 @@ jobs:
       - name: Pull and publish batches to release
         env:
           GH_TOKEN: ${{ github.token }}
+          GIT_LFS_SKIP_SMUDGE: "1"
           REMOTE: ${{ inputs.remote }}
           DRIVE_PATH: ${{ inputs.path }}
           BATCH_GB: ${{ inputs.batch_gb }}
         run: python3 scripts/pull_drive.py
+
