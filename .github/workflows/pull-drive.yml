@@ -1,0 +1,52 @@
+﻿name: Pull Google Drive folder
+
+on:
+  workflow_dispatch:
+    inputs:
+      remote:
+        description: "rclone remote name (blank = first remote in config)"
+        required: false
+        default: ""
+      path:
+        description: "Path inside the remote"
+        required: false
+        default: "maktaba_jibreel_pdfs/rendered_pages/MaktabJibreel"
+      batch_gb:
+        description: "Max GB per batch (runner disk is limited)"
+        required: false
+        default: "6"
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Install rclone
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash
+
+      - name: Write rclone config
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          mkdir -p ~/.config/rclone
+          printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          rclone listremotes
+
+      - name: Pull and publish batches to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REMOTE: ${{ inputs.remote }}
+          DRIVE_PATH: ${{ inputs.path }}
+          BATCH_GB: ${{ inputs.batch_gb }}
+        run: python3 scripts/pull_drive.py
